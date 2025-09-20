@@ -1,6 +1,11 @@
 ## Schéma du réseau
 
 
+
+## Fonctionnement
+
+
+
 ## Questions
 
 > 1. Vérifiez la connectivité de IT-01 et de RED-01 en générant du trafic vers Internet.
