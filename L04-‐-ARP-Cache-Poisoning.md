@@ -54,7 +54,7 @@ Internet  192.168.122.50          -   c201.164c.0001  ARPA   FastEthernet0/1
 
 > 3. Dans un fonctionnement standard quel trafic peut être intercepté par un terminal ?
 
-
+Dans cette configuration, un terminal est supposé ne recevoir que les trames qui lui sont adressées en couche 2. Le switch dispose des adresses MAC de tous les endpoints qui lui sont connectés, et il a pour objectif de forwarder les trames uniquement vers les destinataires. Un terminal pourra intercepter uniquement les trames qui sont destinées à son adresse MAC (à moins qu'il s'agisse d'un broadcast ou multicast).
 
 > 4. Activez l’IPv4 forwarding sur IT-01.
 
