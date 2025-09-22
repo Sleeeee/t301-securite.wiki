@@ -1,6 +1,6 @@
 ## Schéma du réseau
 
-
+<img width="698" height="358" alt="20250922_10h25m03s_grim" src="https://github.com/user-attachments/assets/86a93df7-e935-4d28-8335-9de9554213a7" />
 
 ## Fonctionnement
 
