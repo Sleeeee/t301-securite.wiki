@@ -121,10 +121,14 @@ RED-01 a maintenant pris le rôle de Man In The Middle et peut écouter l'intég
 
 > 7. Quelles sont les limitations de cette technique ?
 
-
+Ce type d'attaque peut rencontrer des limites, notamment en termes de portée car il ne peut capter le traffic que sur le lien local. Il est également impossible de déchiffrer les communications chiffrées, ce qui peut atténuer l'impact de cette attaque. De plus, un accès physique initial au réseau n'est pas toujours une tâche aisée.
 
 > 8. Quel type d'attaque est réalisé ici ?
 
-
+Il s'agit d'une attaque Man In The Middle, car grâce au Spoofing ARP, l'attaquant impersonne la passerelle ou le terminal, afin de récupérer le traffic avant de le relancer vers le destinataire originel.
 
 > 9. Comment se protéger ?
+
+Pour contrer cette attaque, il est possible de créer des tables ARP statiques. Bien que cela puisse être efficace pour des petits réseaux comme dans ce labo, il peut être complexe d'appliquer cette solution aux réseaux de plus grande échelle. Il existe également une fonctionnalité présente sur certains types de switches appelée DAI (Dynamic ARP Inspection) permettant d'analyser les patterns de trames ARP et d'identifier celles qui semblent illégitimes.
+
+Il est également possible de mitiger les risques en utilisant au maximum le chiffrement des communications et en restreignant au mieux possible l'accès physique au réseau.
