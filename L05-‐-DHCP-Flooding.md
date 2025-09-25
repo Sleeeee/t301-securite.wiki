@@ -131,10 +131,10 @@ root@IT-01:~# ifconfig eth0
 eth0      Link encap:Ethernet  HWaddr 02:42:32:bb:44:00
           inet addr:10.1.0.101  Bcast:0.0.0.0  Mask:255.255.255.0
           UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
-          RX packets:170 errors:0 dropped:0 overruns:0 frame:0
-          TX packets:27 errors:0 dropped:0 overruns:0 carrier:0
+          RX packets:38 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:8 errors:0 dropped:0 overruns:0 carrier:0
           collisions:0 txqueuelen:1000
-          RX bytes:14528 (14.5 KB)  TX bytes:4072 (4.0 KB)
+          RX bytes:6402 (6.4 KB)  TX bytes:1980 (1.9 KB)
 ```
 
 Étant donné que la passerelle par défaut est RED-01, et que ce dernier ne transmet pas le trafic IP, il est évident que la connectivité d'IT-01 n'est plus assurée : 
@@ -146,43 +146,63 @@ root@IT-01:~# ping linux.org
 
 Rien n'est observable dans la console car RED-01 absorbe le trafic et ne renvoie pas de réponse.
 
-> 14. Activez "IP forwarding" sur RED-01 et avec Wireshark interceptez le trafic de IT-01.
+> 14. Activez "IP forwarding" sur RED-01.
 
 ```
 root@RED-01:~# sysctl -w net.ipv4.ip_forward=1
 net.ipv4.ip_forward = 1
 ```
 
-```
-root@IT-01:~# ping linux.org
-PING linux.org (172.67.73.26) 56(84) bytes of data.
-From 10.1.0.100: icmp_seq=1 Redirect Host(New nexthop: 10.1.0.254)
-From 10.1.0.100: icmp_seq=2 Redirect Host(New nexthop: 10.1.0.254)
-64 bytes from 172.67.73.26: icmp_seq=2 ttl=55 time=39.7 ms
-From 10.1.0.100: icmp_seq=3 Redirect Host(New nexthop: 10.1.0.254)
-64 bytes from 172.67.73.26: icmp_seq=3 ttl=55 time=79.4 ms
-From 10.1.0.100: icmp_seq=4 Redirect Host(New nexthop: 10.1.0.254)
-64 bytes from 172.67.73.26: icmp_seq=4 ttl=55 time=68.5 ms
-```
-
 > 15. Quelle est l'utilité des différentes options de Yersinia (concernant l'attaque DHCP) ?
 
+```
+root@RED-01:~# yersinia dhcp -h
+Usage: yersinia dhcp [-h -M] [-attack id] [-source arg] [-dest arg] [-ipsource arg] [-ipdest arg] [-sport arg] [-dport arg] [-opcode arg] [-htype arg] [-hlen arg] [-hops arg] [-xid arg] [-secs arg] [-flags arg] [-ci arg] [-yi arg] [-si arg] [-gi arg] [-ch arg] [-interface arg] 
+           -h    This help screen.
+           -M    Disable MAC address spoofing.
+```
 
-
+- `-attack` : identifiant de l'attaque (0: RAW, 1: DISCOVER, 2: serveur rogue, 3: RELEASE)
+- `-source` : MAC source
+- `-dest` : MAC de destination
+- `-ipsource` : IP source
+- `-ipdest` : IP de destination
+- `-sport` : port UDP source
+- `-dport` : port UDP de destination
+- `-opcode` : code d'opération BOOTP (1: BOOTREQUEST, 2: BOOTREPLY)
+- `-htype` : type de hardware (1: Ethernet)
+- `-hlen` : longueur de l'adresse hardware (MAC Ethernet: 6)
+- `-hops` : Nombre de sauts traversés par le paquet
+- `-xid` : identifiant de la transaction DHCP
+- `-secs` : secondes écoulées depuis le début de la recherche DHCP
+- `-flags` : éventuels flags du protocole DHCP
+- `-interface` : interface utilisée pour l'émission de paquets
 
 > 16. Capturez du trafic provenant de IT-01 depuis RED-01.
 
+```
+root@IT-01:~# ping linux.org
+PING linux.org (104.26.15.72) 56(84) bytes of data.
+From 10.1.0.100: icmp_seq=2 Redirect Host(New nexthop: 10.1.0.254)
+64 bytes from 104.26.15.72: icmp_seq=2 ttl=55 time=61.4 ms
+From 10.1.0.100: icmp_seq=3 Redirect Host(New nexthop: 10.1.0.254)
+64 bytes from 104.26.15.72: icmp_seq=3 ttl=55 time=41.9 ms
+From 10.1.0.100: icmp_seq=4 Redirect Host(New nexthop: 10.1.0.254)
+64 bytes from 104.26.15.72: icmp_seq=4 ttl=55 time=60.8 ms
+From 10.1.0.100: icmp_seq=5 Redirect Host(New nexthop: 10.1.0.254)
+64 bytes from 104.26.15.72: icmp_seq=5 ttl=55 time=30.7 ms
+```
 
-
+<img width="1193" height="299" alt="20250925_14h43m10s_grim" src="https://github.com/user-attachments/assets/ab919693-c706-46da-b794-7dc89825c6bb" />
 
 > 17. Quelles sont les limitations de cette technique ?
 
-
-
+Une limite que cette attaque peut rencontrer est le fait que RED-01 n'intercepte que le trafic provenant d'IT-01, et pas les réponses de la passerelle. De plus, si un client possède déjà une adresse IP chez le serveur DHCP légitime, il pourra renouveler l'emprunt de son adresse en unicast vers RT-01. Pour que l'attaque fonctionne, il est nécessaire que le client n'ait pas d'adresse réservée au préalable et qu'il envoie un broadcast vers tous les serveurs DHCP.
 
 > 18. Quel type d'attaque est réalisé ici ?
 
-
-
+Puisque tout le trafic d'IT-01 est intercepté par RED-01 car il est sa passerelle par défaut, il s'agit d'une attaque Man In The Middle. Cependant, le trafic retour est directement routé vers IT-01 sans transiter par RED-01.
 
 > 19. Comment se protéger ?
+
+Encore une fois, le DHCP snooping et la `port-security` sont une bonne réponse à l'installation d'un serveur rogue DHCP. Il est possible de spécifier explicitement les ports autorisés à transmettre des offres d'adresses par DHCP.
