@@ -1,6 +1,6 @@
 ## Schéma du réseau
 
-<img width="866" height="527" alt="20250924_17h03m02s_grim" src="https://github.com/user-attachments/assets/02dc041e-00ee-41b6-8fb1-a33eca8954cd" />
+<img width="868" height="524" alt="20250925_11h11m32s_grim" src="https://github.com/user-attachments/assets/412c1ccf-f568-48fb-9fe3-d2a8c8e75bd7" />
 
 ## Fonctionnement
 
@@ -82,9 +82,19 @@ Plusieurs détails différencient les deux paquets. Le paquet légitime est envo
 
 Le processus de drainer le pool DHCP du routeur empêche le réseau de fonctionner correctement, dans ce cas-ci, d'attribuer des adresses IP à de nouveaux clients. Il s'agit donc d'un déni de service (DoS).
 
-> 8. Redémarrez PC-02. Que se passe-t-il ?
+> 8. Redémarrez IT-01. Que se passe-t-il ?
 
+Puisque RT-01 n'a plus d'adresses à assigner, IT-01 ne peut plus acquérir d'adresse, et a donc perdu sa connectivité.
 
+```
+root@IT-01:~# ifconfig eth0
+eth0      Link encap:Ethernet  HWaddr 02:42:32:bb:44:00
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:138 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:156 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000
+          RX bytes:14620 (14.6 KB)  TX bytes:52596 (52.5 KB)
+```
 
 > 9. Comment se protéger ?
 
@@ -96,23 +106,64 @@ Il répondent tous aux DHCP DISCOVER, mais le client ne répondra qu'à une seul
 
 > 11. Vérifiez la configuration du serveur ROGUE-01 afin que RED-01 intercepte le trafic.
 
-
-
+```
+RT-01#sh run
+...
+ip dhcp excluded-address 10.1.0.1 10.1.0.100
+ip dhcp excluded-address 10.1.0.151 10.1.0.254
+!
+ip dhcp pool rogue
+   network 10.1.0.0 255.255.255.0
+   default-router 10.1.0.100
+   dns-server 1.1.1.1
+...
+```
 
 > 12. Démarrer le serveur ROGUE-01
 
 
-
-
 > 13. Redémarrez IT-01. Que se passe-t-il ? IT-01 a-t-il accès à Internet ? Pourquoi ?
 
+Si RED-01 avait toujours l'IP forward activé, nous pouvons le désactiver avec `sysctl -w net.ipv4.ip_forward=0`. Une fois IT-01 redémarré, nous remarquons qu'il possède une adresse IP reçue du pool de ROGUE-01 : 
 
+```
+root@IT-01:~# ifconfig eth0
+eth0      Link encap:Ethernet  HWaddr 02:42:32:bb:44:00
+          inet addr:10.1.0.101  Bcast:0.0.0.0  Mask:255.255.255.0
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:170 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:27 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000
+          RX bytes:14528 (14.5 KB)  TX bytes:4072 (4.0 KB)
+```
 
+Étant donné que la passerelle par défaut est RED-01, et que ce dernier ne transmet pas le trafic IP, il est évident que la connectivité d'IT-01 n'est plus assurée : 
+
+```
+root@IT-01:~# ping linux.org
+^C
+```
+
+Rien n'est observable dans la console car RED-01 absorbe le trafic et ne renvoie pas de réponse.
 
 > 14. Activez "IP forwarding" sur RED-01 et avec Wireshark interceptez le trafic de IT-01.
 
+```
+root@RED-01:~# sysctl -w net.ipv4.ip_forward=1
+net.ipv4.ip_forward = 1
+```
 
-
+```
+root@IT-01:~# ping linux.org
+PING linux.org (172.67.73.26) 56(84) bytes of data.
+From 10.1.0.100: icmp_seq=1 Redirect Host(New nexthop: 10.1.0.254)
+From 10.1.0.100: icmp_seq=2 Redirect Host(New nexthop: 10.1.0.254)
+64 bytes from 172.67.73.26: icmp_seq=2 ttl=55 time=39.7 ms
+From 10.1.0.100: icmp_seq=3 Redirect Host(New nexthop: 10.1.0.254)
+64 bytes from 172.67.73.26: icmp_seq=3 ttl=55 time=79.4 ms
+From 10.1.0.100: icmp_seq=4 Redirect Host(New nexthop: 10.1.0.254)
+64 bytes from 172.67.73.26: icmp_seq=4 ttl=55 time=68.5 ms
+```
 
 > 15. Quelle est l'utilité des différentes options de Yersinia (concernant l'attaque DHCP) ?
 
