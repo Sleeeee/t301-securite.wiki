@@ -62,14 +62,14 @@ La table ARP du routeur dispose des informations des terminaux présents sur le 
 
 Dans cette configuration, un terminal est supposé ne recevoir que les trames qui lui sont adressées en couche 2. Le switch dispose des adresses MAC de tous les endpoints qui lui sont connectés, et il a pour objectif de forwarder les trames uniquement vers les destinataires. Un terminal pourra intercepter uniquement les trames qui sont destinées à son adresse MAC (à moins qu'il s'agisse d'un broadcast ou multicast).
 
-> 4. Activez l’IPv4 forwarding sur IT-01.
+> 4. Activez l’IPv4 forwarding sur RED-01.
 
 ```
-root@IT-01:~# sysctl -w net.ipv4.ip_forward=1
+root@RED-01:~# sysctl -w net.ipv4.ip_forward=1
 net.ipv4.ip_forward = 1
 ```
 
-L'IP forwarding permettra à la machine IT-01 de se comporter comme un routeur.
+L'IP forwarding permettra à la machine RED-01 de se comporter comme un routeur, et donc de continuer la chaine de routage tout en interceptant le trafic.
 
 > 5. Utilisez arpspoof sur RED-01 pour intercepter le trafic entre IT-01 et RT-01.
 
