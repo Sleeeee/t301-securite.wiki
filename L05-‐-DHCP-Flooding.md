@@ -86,16 +86,13 @@ Le processus de drainer le pool DHCP du routeur empêche le réseau de fonctionn
 
 
 
-
 > 9. Comment se protéger ?
 
-
-
+Le DHCP snooping peut être activé sur le switch via le `port-security`, et permet de réduire l'impact de cette attaque. Il inspectera les paquets DHCP et sera en mesure de dropper ceux qu'il considère malveillants (notamment sur base du débit).
 
 > 10. Que se passe-t-il lorsque plusieurs serveurs DHCP sont présents dans un même sous-réseau ?
 
-
-
+Il répondent tous aux DHCP DISCOVER, mais le client ne répondra qu'à une seule DHCP OFFER. De ce fait, il ne recevra alors qu'une seule adresse IP, même si plusieurs serveurs lui ont envoyé une OFFER.
 
 > 11. Vérifiez la configuration du serveur ROGUE-01 afin que RED-01 intercepte le trafic.
 
