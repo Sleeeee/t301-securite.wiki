@@ -39,7 +39,7 @@ root@RED-01:~# yersinia dhcp -attack 1 -interface eth0
 <*> Press any key to stop the attack <*>
 ```
 
-Après avoir rapidement terminé le processus `yersinia` puis patienté une minute, nous pouvons observer que toutes le serveur DHCP de RT-01 est complètement rempli : 
+Après avoir rapidement terminé le processus `yersinia` puis patienté une minute, nous pouvons observer que toutes les adresses du pool du serveur DHCP de RT-01 ont été attribuées : 
 
 ```
 RT-01#sh ip dhcp binding
@@ -72,12 +72,15 @@ Les requêtes envoyées sont de type DISCOVER. Ils permettent de simuler un gran
 
 > 6. Qu'est-ce qui différencie un paquet légitime d'un autre ?
 
+Paquet malveillant (`yersinia`)            |  Paquet légitime (réel client)
+:-------------------------:|:-------------------------:
+<img width="454" height="327" alt="20250925_09h36m58s_grim" src="https://github.com/user-attachments/assets/f3a1d7e4-9b47-4a68-a940-bdcb3e9b100e" /> | <img width="522" height="647" alt="20250925_09h25m16s_grim" src="https://github.com/user-attachments/assets/76c9b212-f0ce-4f70-b5e5-44297094ea40" />
 
-
+Plusieurs détails différencient les deux paquets. Le paquet légitime est envoyé en unicast, alors que le malveillant est un broadcast (logique si l'on veut drainer un maximum de serveurs DHCP). Le paquet légitime spécifie également beaucoup plus d'options, comme par exemple la liste des paramètres (Parameter Request List), le hostname, les identifiants du vendeur et du client, ...
 
 > 7. Quel type d'attaque est réalisé ici ?
 
-
+Le processus de drainer le pool DHCP du routeur empêche le réseau de fonctionner correctement, dans ce cas-ci, d'attribuer des adresses IP à de nouveaux clients. Il s'agit donc d'un déni de service (DoS).
 
 > 8. Redémarrez PC-02. Que se passe-t-il ?
 
