@@ -6,7 +6,7 @@ Comme représenté sur ce schéma, le réseau employé dans le cadre de ce labo 
 
 ## Fonctionnement
 
-
+L'ARP Cache Poisoning se base sur l'envoi de fausses informations ARP, c'est-à-dire des mappings IP-MAC erronés. Étant donné que par défaut, les équipements réseaux font confiance à toutes les trames ARP. Il est donc très facile pour une machine malveillante d'envoyer des trames ARP en se faisant passer pour d'autres machines (dans ce cas-ci, le client IT-01 et la passerelle par défaut RT-01), et ainsi intercepter tout le trafic circulant sur le réseau.
 
 ## Questions
 
