@@ -4,7 +4,7 @@
 
 ## Fonctionnement
 
-
+Le DHCP Flooding consiste en l'envoi d'un grand nombre de requêtes DHCP DISCOVER, afin qu'un ou plusieurs serveurs DHCP se retrouvent dans l'obligation de proposer l'intégralité de leur pool d'adresses, et donc de ne plus pouvoir répondre aux requêtes légitimes provenant de réels utilisateurs, les privant de connectivité. Par ailleurs, il est également possible de mettre en place un serveur DHCP malveillant (dit rogue), disposant d'un pool dont la passerelle par défaut est l'adresse IP de l'attaquant (dans ce cas-ci, RED-01). Un utilisateur qui enverra un DISCOVER recevra donc une OFFER provenant du serveur rogue, et enverra donc son trafic directement vers l'attaquant.
 
 ## Questions
 
@@ -201,7 +201,7 @@ Une limite que cette attaque peut rencontrer est le fait que RED-01 n'intercepte
 
 > 18. Quel type d'attaque est réalisé ici ?
 
-Puisque tout le trafic d'IT-01 est intercepté par RED-01 car il est sa passerelle par défaut, il s'agit d'une attaque Man In The Middle. Cependant, le trafic retour est directement routé vers IT-01 sans transiter par RED-01.
+Puisque tout le trafic d'IT-01 est intercepté par RED-01 car il est sa passerelle par défaut, il s'agit d'une attaque Man In The Middle. Le trafic retour sera également adressé à RED-01, qui, aux yeux de RT-01, est la source du trafic.
 
 > 19. Comment se protéger ?
 
