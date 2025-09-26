@@ -1,23 +1,50 @@
 ## Schéma du réseau
 
+<img width="867" height="410" alt="20250926_10h10m04s_grim" src="https://github.com/user-attachments/assets/37518af6-ceed-4560-810b-f00cba47912d" />
+
 ## Fonctionnement
 
 ## Questions
 
 > 1. Vérifiez la connectivité de RED-01.
 
+```
+root@RED-01:~# ping linux.org
+PING linux.org (104.26.14.72) 56(84) bytes of data.
+64 bytes from 104.26.14.72: icmp_seq=2 ttl=55 time=28.0 ms
+64 bytes from 104.26.14.72: icmp_seq=3 ttl=55 time=63.5 ms
+64 bytes from 104.26.14.72: icmp_seq=4 ttl=55 time=27.9 ms
+64 bytes from 104.26.14.72: icmp_seq=5 ttl=55 time=28.4 ms
+```
 
+> 2. Affichez la table d'adresses MAC du commutateur SW-01 via la commande sh mac address-table dynamic.
 
+```
+SW-01#sh mac address-table dynamic
+          Mac Address Table
+-------------------------------------------
 
-> 2. Affichez la table d'adresses MAC du commutateur SW-02 via la commande sh mac-address-table dynamic.
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+   1    0242.32bb.4400    DYNAMIC     Gi0/1
+   1    0242.399e.d200    DYNAMIC     Gi0/2
+   1    c201.164c.0000    DYNAMIC     Gi3/3
+Total Mac Addresses for this criterion: 3
+```
 
+> 3. La commande sh mac address-table count permet d'afficher le nombre d'adresse MAC enregistrées.
 
+```
+SW-01#sh mac address-table count
 
+Mac Entries for Vlan 1:
+---------------------------
+Dynamic Address Count  : 3
+Static  Address Count  : 0
+Total Mac Addresses    : 3
 
-> 3. La commande sh mac-address table count permet d'afficher le nombre d'adresse MAC enregistrées.
-
-
-
+Total Mac Address Space Available: 77818696
+```
 
 > 4. En utilisant macof (via le mode DHCP) réalisez une tentative d'attaque de type DHCP Starvation.
 
