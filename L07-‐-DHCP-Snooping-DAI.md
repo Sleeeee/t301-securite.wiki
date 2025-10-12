@@ -35,7 +35,7 @@ Lorsque le client est redémarré, il perd sa connectivité. Cela nous indique q
 
 Même si le serveur ROGUE-01 est prêt à recevoir des DISCOVER, le switch armé du DHCP Snooping ne fait confiance qu'à son interface G3/3. Il ne transmettra donc les DISCOVER que par ce port, et pas les autres. Une capture Wireshark nous confirme qu'aucune requête DHCP n'est envoyée vers G0/3 (ROGUE-01).
 
-> 4. Libérez les baux dhcp du routeur avec la commande clear ip dhcp binding *.
+> 4. Libérez les bindings DHCP du routeur avec la commande `clear ip dhcp binding *`.
 
 ```
 RT-01#clear ip dhcp binding *
@@ -45,14 +45,74 @@ RT-01#clear ip dhcp binding *
 
 Le switch se débarassera de tous les paquets DHCP OFFER/ACK provenant de ports autres que ceux qui ont été manuellement indiqués comme légitimes.
 
-> 6. Quel est le rôle de la commande no ip dhcp snooping information option ?
+> 6. Quel est le rôle de la commande `no ip dhcp snooping information option` ?
 
-> 7. Quel est le rôle de la commande ip dhcp snooping limit rate ?
+Cette commande indique au switch de ne pas insérer ni accepter d'informations liées à l'Option 82 DHCP sur les ports untrusted. Cette option permet au switch de localiser l'origine physique de la requête, et ainsi de permettre au serveur DHCP de détecter plus facilement des tentatives de Starvation (cfr [L05](https://github.com/Sleeeee/t301-securite/wiki/L05-%E2%80%90-DHCP-Flooding)). Cependant, il est assez simple de forger des faux headers contenant des informations d'Option 82 malveillantes. Étant donné que cela pourrait nous donner un faux sens de sécurité, nous choisissons de désactiver cette option, et de complémenter la défense avec d'autres mesures (cfr suite).
 
-> 8. Analysez le résultat des commandes sh ip dhcp snooping et sh ip dhcp snooping
-binding vlan 1.
+> 7. Quel est le rôle de la commande `ip dhcp snooping limit rate` ?
+
+Cette commande applique une limite de paquets DHCP qu'une interface peut accepter par seconde. Dans notre cas, c'est l'interface légitime (G3/3) qui est limitée. Cela veut donc dire que ce ne sera pas le trafic entrant (DISCOVER/REQUEST) qui sera limité, mais bien les réponses du serveur DHCP (OFFER/ACK). Il est également intéressant d'appliquer des limites aux interfaces untrusted, comme conseillé par Cisco ("The rate limit normally applies to untrusted interfaces.").
+
+> 8. Analysez le résultat des commandes `sh ip dhcp snooping` et `sh ip dhcp snooping binding vlan 1`.
+
+```
+SW-01#sh ip dhcp snooping
+Switch DHCP snooping is enabled
+Switch DHCP gleaning is disabled
+DHCP snooping is configured on following VLANs:
+1
+DHCP snooping is operational on following VLANs:
+1
+DHCP snooping is configured on the following L3 Interfaces:
+
+Insertion of option 82 is disabled
+   circuit-id default format: vlan-mod-port
+   remote-id: 0c89.b2f8.0000 (MAC)
+Option 82 on untrusted port is not allowed
+Verification of hwaddr field is enabled
+Verification of giaddr field is enabled
+DHCP snooping trust/rate is configured on the following Interfaces:
+
+Interface                  Trusted    Allow option    Rate limit (pps)
+-----------------------    -------    ------------    ----------------
+GigabitEthernet3/3         yes        yes             5
+  Custom circuit-ids:
+```
+
+Cette commande nous affiche un résumé de la configuration du Snooping telle qu'effectuée précédemment. Nous y retrouvons entre autre l'activation sur le VLAN 1, la désactivation d'insertion d'informations relatives à l'Option 82 provenant de ports untrusted, ainsi que le statut trusted et la limitation du trafic de l'interface G3/3.
+
+```
+SW-01#sh ip dhcp snooping binding vlan 1
+MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface
+------------------  ---------------  ----------  -------------  ----  --------------------
+02:42:E1:48:16:00   10.1.0.51        86338       dhcp-snooping   1     GigabitEthernet0/1
+Total number of bindings: 1
+```
+
+L'activation du DHCP Snooping permet désormais au switch de détenir les informations relatives au bindings DHCP sur son segment réseau. Puisque le switch fait confiance à RT-01, il peut maintenant être certain que les adresses fournies sont légitimes. Il lui suffit maintenant de consulter cette table pour vérifier l'authenticité de la provenance d'une adresse IP, et rejeter les trames illégitimes (IP Spoofing).
 
 > 9. Quelles sont les limitations de cette technique ?
+
+Bien que le segment réseau soit maintenant protégé contre la mise en place de serveurs DHCP malveillants comme ROGUE-01, il est toujours possible d'effectuer des attaques de DHCP Starvation, puisque le Snooping ne nous offre aucune protection contre les requêtes DISCOVER. Nous pouvons donc à nouveau employer `yersinia` afin de lier toutes les adresses du pool DHCP de RT-01 et effectuer un déni de service : 
+
+```
+RT-01# sh ip dhcp binding
+Bindings from all pools not associated with VRF:
+IP address          Client-ID/	 	    Lease expiration        Type
+		    Hardware address/
+		    User name
+10.1.0.51           0102.42e1.4816.00       Mar 02 2002 12:00 AM    Automatic
+10.1.0.52           5967.4a35.8373          Mar 01 2002 12:07 AM    Automatic
+10.1.0.53           f31c.0f6d.76ff          Mar 01 2002 12:07 AM    Automatic
+10.1.0.54           1b6b.2067.4521          Mar 01 2002 12:07 AM    Automatic
+10.1.0.55           a0be.6911.1c1d          Mar 01 2002 12:07 AM    Automatic
+...
+10.1.0.95           fb71.4c67.3929          Mar 01 2002 12:09 AM    Automatic
+10.1.0.96           159d.493a.e65a          Mar 01 2002 12:09 AM    Automatic
+10.1.0.97           a574.6636.4c7f          Mar 01 2002 12:09 AM    Automatic
+10.1.0.98           85f8.0b0a.91c7          Mar 01 2002 12:09 AM    Automatic
+10.1.0.99           8968.4a19.495a          Mar 01 2002 12:09 AM    Automatic
+```
 
 > 10. Configurer DAI en vous basant sur l'exemple de la page précédente.
 
