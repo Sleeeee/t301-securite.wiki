@@ -93,36 +93,38 @@ L'activation du DHCP Snooping permet désormais au switch de détenir les inform
 
 > 9. Quelles sont les limitations de cette technique ?
 
-Bien que le segment réseau soit maintenant protégé contre la mise en place de serveurs DHCP malveillants comme ROGUE-01, il est toujours possible d'effectuer des attaques de DHCP Starvation, puisque le Snooping ne nous offre aucune protection contre les requêtes DISCOVER. Nous pouvons donc à nouveau employer `yersinia` afin de lier toutes les adresses du pool DHCP de RT-01 et effectuer un déni de service : 
-
-```
-RT-01# sh ip dhcp binding
-Bindings from all pools not associated with VRF:
-IP address          Client-ID/	 	    Lease expiration        Type
-		    Hardware address/
-		    User name
-10.1.0.51           0102.42e1.4816.00       Mar 02 2002 12:00 AM    Automatic
-10.1.0.52           5967.4a35.8373          Mar 01 2002 12:07 AM    Automatic
-10.1.0.53           f31c.0f6d.76ff          Mar 01 2002 12:07 AM    Automatic
-10.1.0.54           1b6b.2067.4521          Mar 01 2002 12:07 AM    Automatic
-10.1.0.55           a0be.6911.1c1d          Mar 01 2002 12:07 AM    Automatic
-...
-10.1.0.95           fb71.4c67.3929          Mar 01 2002 12:09 AM    Automatic
-10.1.0.96           159d.493a.e65a          Mar 01 2002 12:09 AM    Automatic
-10.1.0.97           a574.6636.4c7f          Mar 01 2002 12:09 AM    Automatic
-10.1.0.98           85f8.0b0a.91c7          Mar 01 2002 12:09 AM    Automatic
-10.1.0.99           8968.4a19.495a          Mar 01 2002 12:09 AM    Automatic
-```
+Bien que le segment réseau soit maintenant protégé contre la mise en place de serveurs DHCP malveillants comme ROGUE-01, il est toujours possible d'effectuer des attaques d'ARP Spoofing (cfr [L04](https://github.com/Sleeeee/t301-securite/wiki/L04-%E2%80%90-ARP-Cache-Poisoning)). Une contre-mesure supplémentaire nous permettant de résister à ce type d'attaque est la Dynamic ARP Inspection (DAI), qui se base sur le DHCP Snooping afin d'apporter de la sécurité en couche 2.
 
 > 10. Configurer DAI en vous basant sur l'exemple de la page précédente.
 
+```
+SW-01(config)#ip arp inspection vlan 1
+SW-01(config)#int G3/3
+SW-01(config-if)#ip arp inspection trust
+```
+
 > 11. Quel est le rôle de chaque ligne ?
+
+Ce bloc de commande indique initialement au switch d'inspecter les trames ARP circulant sur le VLAN 1. Ensuite, nous indiquons notre confiance envers l'interface reliée à RT-01, désactivant la DAI des trames sur cette interface. Sans cette option, le switch remarquerait que l'adresse IP de RT-01 ne figure pas dans sa table de DHCP Snooping (puisque l'IP de RT-01 est statique), et rejeterait ses trames ARP. Nous pourrions éventuellement utiliser une ACL ARP comme remplacement.
 
 > 12. Désactivez et réactiver l'interface de SW-01 liée à RED-01 (G0/1).
 
 > 13. Vérifiez la connectivité de RED-01. Que pouvez-vous en déduire ?
 
+Toutes les trames originant de RED-01 sont rejetées par le switch. En effet, son adresse IP fixe (`.100`) ne provient pas du service DHCP de RT-01, ce qui cause le switch à ne pas faire confiance à RED-01. Nous observons aisément cela dans les logs du commutateur : 
+
+```
+*Oct 12 10:18:08.011: %SW_DAI-4-DHCP_SNOOPING_DENY: 1 Invalid ARPs (Req) on Gi0/2, vlan 1.([0242.4d20.0f00/10.1.0.100/0000.0000.0000/10.1.0.254/10:18:07 UTC Sun Oct 12 2025])
+*Oct 12 10:18:09.011: %SW_DAI-4-DHCP_SNOOPING_DENY: 1 Invalid ARPs (Req) on Gi0/2, vlan 1.([0242.4d20.0f00/10.1.0.100/0000.0000.0000/10.1.0.254/10:18:08 UTC Sun Oct 12 2025])
+*Oct 12 10:18:10.011: %SW_DAI-4-DHCP_SNOOPING_DENY: 1 Invalid ARPs (Req) on Gi0/2, vlan 1.([0242.4d20.0f00/10.1.0.100/0000.0000.0000/10.1.0.254/10:18:09 UTC Sun Oct 12 2025])
+```
+
 > 14. Autorisez la machine RED-01 (avec son IP fixe) en vous aidant de l'exemple ci-dessus.
+
+```
+SW-01(config)#arp access-list VL1-MAC-ALLOWED
+SW-01(config-arp-nacl)#permit ip host 10.1.0.100 mac 
+```
 
 > 15. Quel est le rôle de chaque ligne ?
 
