@@ -111,7 +111,7 @@ Ce bloc de commande indique initialement au switch d'inspecter les trames ARP ci
 
 > 13. Vérifiez la connectivité de RED-01. Que pouvez-vous en déduire ?
 
-Toutes les trames originant de RED-01 sont rejetées par le switch. En effet, son adresse IP fixe (`.100`) ne provient pas du service DHCP de RT-01, ce qui cause le switch à ne pas faire confiance à RED-01. Nous observons aisément cela dans les logs du commutateur : 
+Toutes les trames originant de RED-01 sont rejetées par le switch. En effet, son adresse IP fixe (.100) ne provient pas du service DHCP de RT-01, ce qui cause le switch à ne pas faire confiance à RED-01. Nous observons aisément cela dans les logs du commutateur : 
 
 ```
 *Oct 12 10:18:08.011: %SW_DAI-4-DHCP_SNOOPING_DENY: 1 Invalid ARPs (Req) on Gi0/2, vlan 1.([0242.4d20.0f00/10.1.0.100/0000.0000.0000/10.1.0.254/10:18:07 UTC Sun Oct 12 2025])
@@ -123,9 +123,23 @@ Toutes les trames originant de RED-01 sont rejetées par le switch. En effet, so
 
 ```
 SW-01(config)#arp access-list VL1-MAC-ALLOWED
-SW-01(config-arp-nacl)#permit ip host 10.1.0.100 mac 
+SW-01(config-arp-nacl)#permit ip host 10.1.0.100 mac host 0242.4d20.0f00
+SW-01(config-arp-nacl)# exit
+SW-01(config)# ip arp inspection filter VL1-MAC-ALLOWED vlan 1
 ```
 
 > 15. Quel est le rôle de chaque ligne ?
 
+Ce bloc de commandes définit une Access List ARP dans laquelle on autorise l'adresse 10.1.0.100 à émettre du trafic sur le réseau seulement si sa MAC est 02:42:4d:20:0f:00. La dernière ligne a pour objectif d'appliquer cette inspection statique des trames ARP selon les entrées de l'Access List sur le VLAN 1.
+
 > 16. Que pouvez-vous en déduire ?
+
+Par la création d'une ACL ARP, le réseau autorise la machine RED-01 à communiquer sur le réseau, avec la restriction d'utiliser uniquement la MAC spécifiée. Cette machine disposera donc d'une connectivité standard. Cependant, si cette machine venait à être compromise (comme il en est l'hypothèse dans cette situation), elle serait incapable de réaliser des attaques d'ARP Spoofing, même si le switch lui accorde sa confiance par le biais d'une entrée statique dans son Access List ARP. Nous pouvons le vérifier en exécutant `arpspoof` (cfr [L04](https://github.com/Sleeeee/t301-securite/wiki/L04-%E2%80%90-ARP-Cache-Poisoning)). Voici le résultat affiché par SW-01 : 
+
+```
+*Oct 12 12:31:11.024: %SW_DAI-4-DHCP_SNOOPING_DENY: 1 Invalid ARPs (Res) on Gi0/2, vlan 1.([0242.4d20.0f00/10.1.0.254/0242.e148.1600/10.1.0.51/12:31:10 UTC Sun Oct 12 2025])
+*Oct 12 12:31:11.024: %SW_DAI-4-DHCP_SNOOPING_DENY: 1 Invalid ARPs (Res) on Gi0/2, vlan 1.([0242.4d20.0f00/10.1.0.51/0000.0000.0000/10.1.0.254/12:31:10 UTC Sun Oct 12 2025])
+*Oct 12 12:31:13.024: %SW_DAI-4-DHCP_SNOOPING_DENY: 1 Invalid ARPs (Res) on Gi0/2, vlan 1.([0242.4d20.0f00/10.1.0.254/0242.e148.1600/10.1.0.51/12:31:12 UTC Sun Oct 12 2025])
+```
+
+Lorsque RED-01 essaye d'indiquer à ses voisins qu'il est la passerelle par défaut, SW-01 inspecte sa table de Snooping et son ACL ARP, et conclut que la MAC 0242.4d20.0f00 ne correspond pas à l'IP qu'elle prétend détenir (10.1.0.254). Le commutateur va donc rejeter les trames, et donc protéger le réseau de cette attaque. Une capture Wireshark nous confirme qu'aucune trame ARP malveillante n'est transmise par les ports du switch.
