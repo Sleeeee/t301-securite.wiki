@@ -4,7 +4,7 @@
 
 ## Fonctionnement
 
-
+Le DHCP Snooping est une contre-mesure qui permet à un switch de refuser les réponses DHCP (OFFER/ACK) provenant de serveurs malveillants, en ne faisant confiance qu'aux ports explicitement spécifiés. Le switch conserve également une table reliant les adresses IP fournies par le serveur DHCP légitime à l'adresse MAC à l'origine de la requête. C'est sur cette table que se base DAI (Dynamic ARP Inspection), pour vérifier le contenu des trames ARP et ainsi protéger contre des tentatives de Spoofing. Il est également possible de créer des mappings statiques MAC-IP pour les hôtes dont l'adresse IP ne provient pas du serveur DHCP.
 
 ## Questions
 
