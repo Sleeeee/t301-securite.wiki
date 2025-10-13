@@ -4,6 +4,8 @@
 
 ## Fonctionnement
 
+ Le CDP (Cisco Discovery Protocol) tourne par défaut sur les appareils Cisco, et leur permet de cartographier leurs voisins et l'état des liens par l'envoi de paquets réguliers et le maintien d'une table des voisins. Il est possible d'exploiter ce protocole en envoyant des trames falsifiées, notamment pour récupérer des informations sur les équipements réseau, mais également par le fait que le traitement des trames CDP peut rapidement devenir gourmand pour le CPU des appareils.
+
 ## Questions
 
 > 1. Vérifiez la connectivité de RED-01 en générant du trafic vers Internet.
@@ -73,9 +75,10 @@ SW-01#sh processes cpu history
      0....5....1....1....2....2....3....3....4....4....5....5....6
                0    5    0    5    0    5    0    5    0    5    0
                CPU% per second (last 60 seconds)
+...
 ```
 
-Étant donné que l'attaque n'a duré que quelques secondes, il est plus intéressant d'observer l'impact à l'échelle des dernières secondes. Pour des attaques prolongées, il serait judicieux d'observer les résultats à l'échelle des minutes, voire des heures.
+L'historique d'utilisation du CPU nous montre une utilisation de base vers 10%, qui a escaladé jusqu'aux 100% dans les 5 dernières secondes. Ce timing correspond évidemment à notre attaque de CDP Flooding, qui a manifestement consommé une énorme partie du temps de calcul du switch. Étant donné que l'attaque n'a duré que quelques secondes, il est plus intéressant d'observer l'impact à l'échelle des dernières secondes. Pour des attaques prolongées, il serait judicieux d'observer les résultats à l'échelle des minutes, voire des heures.
 
 ```
 SW-01#sh cdp neighbors
@@ -93,8 +96,16 @@ RRRR000          Gig 0/2           226            R T B S yersinia  Eth 0
 ...
 ```
 
+La table des voisins CDP comporte maintenant une très grande quantité d'appareils fictifs impersonnés par RED-01. Nous remarquons l'ID aléatoire, l'interface G0/2 effectivement relié à l'attaquant sur son port eth0, et la plateforme dénommée `yersinia`. C'est donc le traitement de toutes ces annonces de voisins qui posait problème au processeur.
+
 > 7. Quelles sont les limitations de cette technique ?
+
+Le CDP Flooding ne fonctionne évidemment que sur des appareils qui parlent le CDP. Bien qu'activé par défaut chez Cisco, il peut être désactivé, et l'appareil en question ne traitera simplement pas les trames CDP, et ne subira donc pas la surcharge provoquée par une telle attaque. De plus, CDP étant un protocole de couche 2, les trames ne sont pas routées, et une attaque de Flooding ne peut affecter que les appareils directement reliés.
 
 > 8. Quel type d'attaque est réalisé ici ?
 
+Puisque l'objectif de l'attaque est de saturer la puissance de calcul du switch afin d'empêcher qu'il effectue d'autres tâches, il s'agit bien d'un déni de service (DoS).
+
 > 9. Comment se protéger ?
+
+La solution la plus efficace est de désactiver CDP (globalement, pas uniquement sur les interfaces exposées) sur un maximum d'appareils afin de réduire la surface d'attaque. Dans le cas où certains appareils ont absolument besoin de CDP, la `port-security` est une contre-mesure qui peut réduire l'impact de l'attaque.
