@@ -48,17 +48,16 @@ Total Mac Address Space Available: 77818696
 
 > 4. En utilisant macof (via le mode DHCP) réalisez une tentative d'attaque de type DHCP Starvation.
 
-
-
+```
+root@RED-01:~# macof -i eth0
+```
 
 > 5. Qu'est-ce qui différencie une trame légitime d'une autre ?
 
 
 
-
 > 6) Quel type d'attaque est réalisé ici ?
 
-
-
+L'attaque tentée ici a principalement un objectif de déni de service (DoS). En effet, lorsque la MAC Address Table du switch est remplie, il passe en mode fail-open, et broadcast effectivement l'intégralité du trafic. De ce fait, il est possible pour une machine malveillante d'intercepter les échanges passant par le commutateur. J'ai appelé cela un DoS car le switch ne remplit pas ses fonctions, mais on pourrait également classifier l'attaque comme un Man In The Middle car l'attaque a pour but d'intercepter le trafic, bien que cela soit un peu différent d'un MITM classique.
 
 > 7. Comment se protéger ?
