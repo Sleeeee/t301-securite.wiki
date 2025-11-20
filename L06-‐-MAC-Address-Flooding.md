@@ -4,6 +4,8 @@
 
 ## Fonctionnement
 
+Les commutateurs ont une MAC Address Table de taille limitée. Lorsque cette dernière est remplie, ils passent en mode fail-open, et arrêtent de réfléchir, et forwardent les trames dans toutes les directions (sauf le port d'origine). Si un attaquant réussit à remplir les bindings de la MAC Address Table, il pourra donc forcer le switch à broadcast le trafic.
+
 ## Questions
 
 > 1. Vérifiez la connectivité de RED-01.
@@ -61,3 +63,5 @@ root@RED-01:~# macof -i eth0
 L'attaque tentée ici a principalement un objectif de déni de service (DoS). En effet, lorsque la MAC Address Table du switch est remplie, il passe en mode fail-open, et broadcast effectivement l'intégralité du trafic. De ce fait, il est possible pour une machine malveillante d'intercepter les échanges passant par le commutateur. J'ai appelé cela un DoS car le switch ne remplit pas ses fonctions, mais on pourrait également classifier l'attaque comme un Man In The Middle car l'attaque a pour but d'intercepter le trafic, bien que cela soit un peu différent d'un MITM classique.
 
 > 7. Comment se protéger ?
+
+Les switches modernes peuvent implémenter la `port-security`, qui permet d'empêcher partiellement ce type d'attaque. Il est également possible de limiter la quantité de MAC addresses acceptées par interface réseau, et de segmenter le réseau en VLANs pour limiter l'étendue de l'impact.
